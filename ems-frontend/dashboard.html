@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EventFlow | Organizer Studio</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+</head>
+<body data-page="dashboard">
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <div class="brand-icon"><i data-lucide="zap" style="width:18px;height:18px;"></i></div>
+        EventFlow
+      </div>
+      <ul class="nav-links" id="sidebarNav"></ul>
+    </div>
+    <div id="userBox"></div>
+  </aside>
+
+  <main class="main-content">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <h1 style="font-size:1.85rem;">Organizer Studio</h1>
+        <p style="color:var(--text-secondary);font-size:0.92rem;">Monitor seat inventory, revenue, add venues, and launch new events.</p>
+      </div>
+      <div style="display:flex;gap:0.65rem;flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="openPromoModal()">
+          <i data-lucide="tag" style="width:16px;height:16px;"></i> Promo Codes
+        </button>
+        <button class="btn btn-outline" onclick="openVenueModal()">
+          <i data-lucide="map-pin" style="width:16px;height:16px;"></i> Add Venue
+        </button>
+        <button class="btn btn-teal" onclick="openEventModal()">
+          <i data-lucide="plus-circle" style="width:16px;height:16px;"></i> Create Event
+        </button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-box">
+        <span style="color:var(--text-secondary);font-size:0.85rem;">Total Hosted Events</span>
+        <h2 id="statTotalEvents">0</h2>
+      </div>
+      <div class="stat-box">
+        <span style="color:var(--text-secondary);font-size:0.85rem;">Remaining Seat Inventory</span>
+        <h2 id="statTotalSeats" style="color:#818cf8;">0</h2>
+      </div>
+      <div class="stat-box">
+        <span style="color:var(--text-secondary);font-size:0.85rem;">Gross Ticket Revenue</span>
+        <h2 id="statRevenue" style="color:#10b981;">₹0</h2>
+      </div>
+      <div class="stat-box">
+        <span style="color:var(--text-secondary);font-size:0.85rem;">Registered Venues</span>
+        <h2 id="statVenues" style="color:#f472b6;">0</h2>
+      </div>
+    </div>
+
+    <div class="chart-panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <h3 style="font-size:1.05rem;margin-bottom:0.25rem;">Venue Gate Ticket Check-In</h3>
+        <p style="color:var(--text-secondary);font-size:0.85rem;">Enter a booking reference or scan an attendee's QR pass via webcam.</p>
+      </div>
+      <div style="display:flex;gap:0.65rem;flex:1;max-width:480px;flex-wrap:wrap;">
+        <input type="text" id="verifyRefInput" placeholder="EMS-XXXXXXXX" style="text-transform:uppercase;font-family:monospace;flex:1;min-width:160px;" />
+        <button class="btn btn-outline" type="button" style="white-space:nowrap;" onclick="toggleQrScanner()">
+          <i data-lucide="camera" style="width:16px;height:16px;"></i> Scan QR
+        </button>
+        <button class="btn btn-primary" style="white-space:nowrap;" onclick="handleVerifyTicket()">
+          <i data-lucide="scan-line" style="width:16px;height:16px;"></i> Check In
+        </button>
+      </div>
+      <div id="qrReaderBox" style="display:none;width:100%;max-width:340px;margin-top:0.5rem;border-radius:12px;overflow:hidden;"></div>
+    </div>
+
+    <div class="chart-panel">
+      <h3 style="margin-bottom:1rem;font-size:1.05rem;">Available Seats by Event</h3>
+      <canvas id="inventoryChart" height="85"></canvas>
+    </div>
+
+    <h2 style="margin-bottom:1.25rem;font-size:1.3rem;">Published Events</h2>
+    <div class="grid" id="organizerEventsGrid"></div>
+  </main>
+
+  <!-- Create Promo Code Modal -->
+  <div class="modal-backdrop" id="promoModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <h3>Create Discount Promo Code</h3>
+        <button class="btn btn-outline" style="padding:0.35rem 0.65rem;" onclick="document.getElementById('promoModal').classList.remove('open')">✕</button>
+      </div>
+      <form onsubmit="handleCreatePromo(event)">
+        <div class="form-group">
+          <label>Promo Code</label>
+          <input type="text" id="pCode" required placeholder="EARLYBIRD20" style="text-transform:uppercase;font-family:monospace;" />
+        </div>
+        <div class="modal-grid-2">
+          <div class="form-group">
+            <label>Discount (%)</label>
+            <input type="number" id="pDiscount" required min="1" max="100" value="20" />
+          </div>
+          <div class="form-group">
+            <label>Max Redemptions</label>
+            <input type="number" id="pMaxUses" required min="1" value="50" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Expiry Date</label>
+          <input type="date" id="pExpiry" required />
+        </div>
+        <button type="submit" class="btn btn-teal" style="width:100%;">Activate Promo Code</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Add Venue Modal -->
+  <div class="modal-backdrop" id="venueModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
+        <h3>Register New Venue</h3>
+        <button class="btn btn-outline" style="padding:0.35rem 0.65rem;" onclick="document.getElementById('venueModal').classList.remove('open')">✕</button>
+      </div>
+      <form onsubmit="handleCreateVenue(event)">
+        <div class="form-group"><label>Venue Name</label><input type="text" id="vName" required placeholder="Bangalore International Exhibition Centre" /></div>
+        <div class="form-group"><label>Street Address</label><input type="text" id="vAddress" required placeholder="10th Mile, Tumkur Road" /></div>
+        <div class="form-group"><label>City</label><input type="text" id="vCity" required placeholder="Bengaluru" /></div>
+        <div class="form-group"><label>Maximum Capacity</label><input type="number" id="vCapacity" required min="1" value="500" /></div>
+        <button type="submit" class="btn btn-teal" style="width:100%;">Save Venue</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Create / Edit Event Modal -->
+  <div class="modal-backdrop" id="eventModal">
+    <div class="modal wide-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;">
+        <h3 id="eventModalHeading">Launch New Event</h3>
+        <button class="btn btn-outline" style="padding:0.35rem 0.65rem;" onclick="document.getElementById('eventModal').classList.remove('open')">✕</button>
+      </div>
+      <form onsubmit="handleSaveEvent(event)">
+        <input type="hidden" id="editEventId" />
+        <div class="modal-grid-2">
+          <div class="form-group"><label>Event Title</label><input type="text" id="eTitle" required placeholder="Spring Boot & Cloud Native Summit 2026" /></div>
+          <div class="form-group"><label>Cover Banner URL (Optional)</label><input type="url" id="eImageUrl" placeholder="https://..." /></div>
+        </div>
+        <div class="modal-grid-2">
+          <div class="form-group">
+            <label>Category</label>
+            <select id="eCategory">
+              <option value="Tech">Tech</option>
+              <option value="Concerts">Concerts</option>
+              <option value="Workshops">Workshops</option>
+              <option value="Sports">Sports</option>
+            </select>
+          </div>
+          <div class="form-group"><label>Venue</label><select id="eVenueSelect" required></select></div>
+        </div>
+        <div class="modal-grid-2">
+          <div class="form-group"><label>Start Date & Time</label><input type="datetime-local" id="eStart" required /></div>
+          <div class="form-group"><label>End Date & Time</label><input type="datetime-local" id="eEnd" required /></div>
+        </div>
+        <div class="modal-grid-2">
+          <div class="form-group"><label>Base Ticket Price (₹)</label><input type="number" id="ePrice" required min="0" step="0.01" value="499" /></div>
+          <div class="form-group"><label>Total Seats</label><input type="number" id="eSeats" required min="1" value="150" /></div>
+        </div>
+        <div class="form-group">
+          <label>Multi-Tier Passes (Optional — format: Name:Price:Seats, comma-separated)</label>
+          <input type="text" id="eTiers" placeholder="General:499:100, VIP Front Row:1499:50" />
+        </div>
+        <div class="form-group">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+            <label style="margin:0;">Description</label>
+            <button type="button" id="aiDescBtn" class="btn btn-outline" style="padding:0.25rem 0.65rem;font-size:0.75rem;" onclick="generateAiEventDescription()">
+              ✨ Generate with AI
+            </button>
+          </div>
+          <textarea id="eDesc" rows="3" placeholder="Highlight speakers, agenda, or perks..."></textarea>
+        </div>
+        <button type="submit" id="eventSubmitBtn" class="btn btn-teal" style="width:100%;">Publish Live Event</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Attendee Guest List Modal -->
+  <div class="modal-backdrop" id="attendeesModal">
+    <div class="modal wide-modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.85rem;gap:0.5rem;">
+        <h3 id="attendeesModalTitle">Event Attendees</h3>
+        <div style="display:flex;gap:0.5rem;">
+          <button id="exportCsvBtn" class="btn btn-teal" style="padding:0.4rem 0.75rem;font-size:0.8rem;">Download CSV</button>
+          <button class="btn btn-outline" style="padding:0.35rem 0.65rem;" onclick="document.getElementById('attendeesModal').classList.remove('open')">✕</button>
+        </div>
+      </div>
+      <div id="attendeesListBody" style="max-height:340px;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

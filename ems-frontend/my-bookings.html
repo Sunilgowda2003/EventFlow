@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EventFlow | My Tickets</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body data-page="bookings">
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <div class="brand-icon"><i data-lucide="zap" style="width:18px;height:18px;"></i></div>
+        EventFlow
+      </div>
+      <ul class="nav-links" id="sidebarNav"></ul>
+    </div>
+    <div id="userBox"></div>
+  </aside>
+
+  <main class="main-content">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2rem;flex-wrap:wrap;gap:1rem;">
+      <div>
+        <h1 style="font-size:1.85rem;">My Digital Tickets</h1>
+        <p style="color:var(--text-secondary);font-size:0.92rem;">Present your QR pass at the venue entrance for instant check-in.</p>
+      </div>
+      <a href="index.html" class="btn btn-primary">
+        <i data-lucide="plus" style="width:16px;height:16px;"></i> Explore More Events
+      </a>
+    </div>
+
+    <div class="grid" id="bookingsGrid"></div>
+  </main>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

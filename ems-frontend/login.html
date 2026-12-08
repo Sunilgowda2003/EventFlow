@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EventFlow | Sign In</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* Keep Create Account card the exact same compact size as Sign In */
+    .auth-card,
+    .auth-card.register-mode {
+      max-width: 410px !important;
+      padding: 1.75rem 2rem !important;
+    }
+    #registerForm .form-group {
+      margin-bottom: 0.75rem;
+    }
+    #registerForm input,
+    #registerForm select {
+      padding: 0.62rem 0.85rem;
+    }
+  </style>
+</head>
+<body data-page="login">
+  <div class="auth-container">
+    <div class="auth-card">
+      <!-- Theme Toggle Button at top-right of the card -->
+      <div style="display:flex;justify-content:flex-end;margin-bottom:0.4rem;">
+        <button id="authThemeBtn" class="btn btn-outline" style="padding:0.35rem 0.7rem;font-size:0.8rem;" onclick="toggleTheme()"></button>
+      </div>
+
+      <div class="brand" style="justify-content:center;margin-bottom:0.4rem;">
+        <div class="brand-icon"><i data-lucide="zap" style="width:18px;height:18px;"></i></div>
+        EventFlow
+      </div>
+      <p style="text-align:center;color:var(--text-secondary);font-size:0.86rem;margin-bottom:1.25rem;">
+        Sign in to manage bookings or host events
+      </p>
+
+      <!-- Clean Tab Buttons -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.65rem;margin-bottom:1.25rem;">
+        <button type="button" class="btn btn-primary" id="tabLogin" onclick="switchAuthTab('login')">Sign In</button>
+        <button type="button" class="btn btn-outline" id="tabRegister" onclick="switchAuthTab('register')">Create Account</button>
+      </div>
+
+      <!-- Sign In Form -->
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="loginEmail" required placeholder="sunil@example.com" />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <div style="position:relative;display:flex;align-items:center;">
+            <input type="password" id="loginPassword" required placeholder="••••••••" style="padding-right:2.6rem;" />
+            <button type="button" onclick="togglePasswordVisibility('loginPassword', this)"
+                    title="Show or hide password"
+                    style="position:absolute;right:0.75rem;background:none;border:none;color:var(--text-secondary);cursor:pointer;display:grid;place-items:center;padding:0;">
+              <i data-lucide="eye" style="width:17px;height:17px;"></i>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-teal" style="width:100%;margin-top:0.5rem;padding:0.78rem;">
+          Continue to EventFlow
+        </button>
+      </form>
+
+      <!-- Create Account Form -->
+      <form id="registerForm" style="display:none;" onsubmit="handleRegister(event)">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="regName" required placeholder="Sunil J S" />
+        </div>
+        <div class="form-group">
+          <label>Email Address</label>
+          <input type="email" id="regEmail" required placeholder="sunil@example.com" />
+        </div>
+        <div class="form-group">
+          <label>Password (minimum 6 characters)</label>
+          <div style="position:relative;display:flex;align-items:center;">
+            <input type="password" id="regPassword" required minlength="6" placeholder="••••••••" style="padding-right:2.6rem;" />
+            <button type="button" onclick="togglePasswordVisibility('regPassword', this)"
+                    title="Show or hide password"
+                    style="position:absolute;right:0.75rem;background:none;border:none;color:var(--text-secondary);cursor:pointer;display:grid;place-items:center;padding:0;">
+              <i data-lucide="eye" style="width:17px;height:17px;"></i>
+            </button>
+          </div>
+        </div>
+        <div class="form-group">
+    <p style="color:var(--text-secondary);font-size:0.85rem;">
+        Your account will be created as an attendee.
+        Organizer access requires authorization.
+    </p>
+</div>
+        <button type="submit" class="btn btn-teal" style="width:100%;margin-top:0.4rem;padding:0.75rem;">
+          Create Free Account
+        </button>
+      </form>
+
+      <p style="margin-top:1.15rem;text-align:center;font-size:0.84rem;">
+        <a href="index.html" style="color:var(--text-secondary);text-decoration:none;">← Browse events without signing in</a>
+      </p>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+  <script>
+    function togglePasswordVisibility(inputId, btn) {
+      const input = document.getElementById(inputId);
+      if (!input) return;
+      const isHidden = input.type === "password";
+      input.type = isHidden ? "text" : "password";
+      btn.innerHTML = `<i data-lucide="${isHidden ? 'eye-off' : 'eye'}" style="width:17px;height:17px;"></i>`;
+      if (window.lucide) lucide.createIcons();
+    }
+    lucide.createIcons();
+  </script>
+</body>
+</html>

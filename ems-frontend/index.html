@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EventFlow | Discover Live Experiences</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
+</head>
+<body data-page="explore">
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <div class="brand-icon"><i data-lucide="zap" style="width:18px;height:18px;"></i></div>
+        EventFlow
+      </div>
+      <ul class="nav-links" id="sidebarNav"></ul>
+    </div>
+    <div id="userBox"></div>
+  </aside>
+
+  <main class="main-content">
+    <section class="hero-banner">
+      <h1>Discover Unforgettable Experiences</h1>
+      <p>Book curated tech summits, live concerts, and hands-on workshops with instant QR ticket passes.</p>
+      <div class="search-wrapper">
+        <input type="text" id="searchInput" placeholder="Search by event name, conference, or concert..." onkeyup="if(event.key==='Enter') loadEvents(0)" />
+        <button class="btn btn-primary" onclick="loadEvents(0)">
+          <i data-lucide="search" style="width:16px;height:16px;"></i> Explore
+        </button>
+      </div>
+    </section>
+
+    <!-- AI Event Concierge -->
+    <div style="display:flex;gap:0.55rem;margin-bottom:0.85rem;flex-wrap:wrap;">
+      <input type="text" id="aiConciergeInput" placeholder="Ask EventFlow AI (e.g., 'Tech summits in Bengaluru under ₹1000')..." style="flex:1;min-width:240px;" onkeyup="if(event.key==='Enter') askEventFlowAi()" />
+      <button class="btn btn-primary" id="askAiBtn" type="button" onclick="askEventFlowAi()">
+        <i data-lucide="sparkles" style="width:15px;height:15px;"></i> Ask AI
+      </button>
+    </div>
+    <div id="aiConciergeReply" style="display:none;margin-bottom:1.1rem;padding:0.85rem 1rem;border-radius:12px;background:rgba(99,102,241,0.12);border:1px solid rgba(99,102,241,0.3);font-size:0.88rem;line-height:1.55;"></div>
+
+    <div id="activePromosBanner" style="display:none;margin-bottom:1.1rem;padding:0.75rem 1rem;border-radius:12px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.28);align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.65rem;"></div>
+
+    <div class="pills" id="categoryPills">
+      <button class="pill active" data-cat="">All Events</button>
+      <button class="pill" data-cat="Tech">Tech & AI</button>
+      <button class="pill" data-cat="Concerts">Live Concerts</button>
+      <button class="pill" data-cat="Workshops">Workshops</button>
+      <button class="pill" data-cat="Sports">Sports</button>
+    </div>
+
+    <div class="grid" id="eventsGrid"></div>
+    <div id="paginationControls" style="display:flex;justify-content:center;align-items:center;gap:1rem;margin-top:1.75rem;"></div>
+  </main>
+
+  <!-- Event Details & Verified Reviews Modal -->
+  <div class="modal-backdrop" id="detailsModal">
+    <div class="modal wide-modal" style="max-height:90vh;overflow-y:auto;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+        <span id="detCategory" class="card-badge-float" style="position:static;">TECH</span>
+        <button class="btn btn-outline" style="padding:0.4rem 0.65rem;" onclick="document.getElementById('detailsModal').classList.remove('open')">✕</button>
+      </div>
+      <h2 id="detTitle" style="font-size:1.35rem;margin-bottom:0.45rem;"></h2>
+      <p id="detOrganizer" style="font-size:0.82rem;color:var(--accent-primary);font-weight:600;margin-bottom:0.85rem;"></p>
+      <div class="meta-list" style="margin-bottom:1rem;">
+        <div class="meta-item"><i data-lucide="calendar" style="width:15px;height:15px;"></i> <span id="detTime"></span></div>
+        <div class="meta-item"><i data-lucide="map-pin" style="width:15px;height:15px;"></i> <span id="detVenue"></span></div>
+      </div>
+      <p id="detDesc" style="color:var(--text-secondary);font-size:0.92rem;line-height:1.55;margin-bottom:1.1rem;"></p>
+      <div id="detTiersList" style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-bottom:1.1rem;"></div>
+
+      <!-- Verified Attendee Reviews Section -->
+      <div style="border-top:1px solid var(--border-subtle);padding-top:1rem;margin-bottom:1.1rem;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+          <h4 style="font-size:0.98rem;">Verified Attendee Reviews</h4>
+          <span id="detRatingSummary" style="font-size:0.82rem;font-weight:700;color:#f59e0b;">No ratings yet</span>
+        </div>
+
+        <div id="detReviewFormBox" style="display:none;background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);border-radius:10px;padding:0.75rem;margin-bottom:0.85rem;">
+          <div id="detReviewControls"
+     style="display:flex;gap:0.5rem;margin-bottom:0.5rem;flex-wrap:wrap;">
+            <select id="reviewRatingSelect" style="width:135px;padding:0.45rem;">
+              <option value="5">★★★★★ (5)</option>
+              <option value="4">★★★★☆ (4)</option>
+              <option value="3">★★★☆☆ (3)</option>
+              <option value="2">★★☆☆☆ (2)</option>
+              <option value="1">★☆☆☆☆ (1)</option>
+            </select>
+            <input type="text" id="reviewCommentInput" placeholder="Share your experience (verified ticket holders only)..." style="flex:1;min-width:180px;padding:0.45rem 0.65rem;" />
+            <button type="button" class="btn btn-primary" style="padding:0.45rem 0.85rem;font-size:0.82rem;" onclick="submitEventReview()">Post Review</button>
+           
+          </div>
+           <p id="detAlreadyReviewedMessage"
+   style="display:none;color:#10b981;font-weight:600;margin:0.5rem 0;">
+  ✓ You've already reviewed this event. Thank you for your feedback!
+</p>
+        </div>
+
+        <div id="detReviewsList" style="max-height:165px;overflow-y:auto;display:flex;flex-direction:column;gap:0.5rem;"></div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border-subtle);padding-top:1rem;">
+        <div class="price-tag" id="detPrice"></div>
+        <button id="detBookBtn" class="btn btn-teal">Book Pass</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Premium Checkout & Digital Receipt Modal -->
+  <div class="modal-backdrop" id="bookingModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+        <h3 id="modalEventTitle" style="font-size:1.25rem;">Checkout</h3>
+        <button class="btn btn-outline" style="padding:0.4rem 0.65rem;" onclick="closeModal()">✕</button>
+      </div>
+
+      <div id="bookingFormSection">
+        <div id="seatHoldTimerBadge" style="display:none;margin-bottom:0.85rem;padding:0.5rem 0.75rem;border-radius:10px;background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.35);color:#f59e0b;font-size:0.82rem;font-weight:600;align-items:center;justify-content:space-between;">
+          <span>Seats held exclusively for you</span>
+          <span id="seatHoldCountdown" style="font-family:monospace;font-size:0.92rem;">05:00</span>
+        </div>
+
+        <p id="modalEventMeta" style="color:var(--text-secondary);font-size:0.9rem;margin-bottom:1.15rem;"></p>
+
+        <div class="form-group" id="tierSelectGroup" style="display:none;">
+          <label>Select Pass Tier</label>
+          <select id="tierSelect" onchange="onTierOrQtyChange()"></select>
+        </div>
+
+        <div class="form-group">
+          <label>Select Ticket Quantity (Max 10)</label>
+          <input type="number" id="seatCountInput" value="1" min="1" max="10" oninput="onTierOrQtyChange()" />
+        </div>
+
+        <div class="form-group">
+          <label>Promo Code (Optional)</label>
+          <div style="display:flex;gap:0.5rem;">
+            <input type="text" id="promoCodeInput" placeholder="e.g., EARLYBIRD20" style="text-transform:uppercase;font-family:monospace;" />
+            <button type="button" class="btn btn-outline" onclick="applyPromoCode()">Apply</button>
+          </div>
+          <small id="promoStatusMsg" style="display:block;margin-top:0.35rem;font-size:0.78rem;"></small>
+        </div>
+
+        <div style="background:rgba(255,255,255,0.03);border:1px solid var(--border-subtle);border-radius:12px;padding:1rem;margin:1.25rem 0;display:flex;justify-content:space-between;align-items:center;">
+          <span style="color:var(--text-secondary);font-size:0.9rem;">Total Payable</span>
+          <strong id="modalTotalAmount" style="font-size:1.4rem;color:#10b981;font-family:'Plus Jakarta Sans';">₹0</strong>
+        </div>
+
+        <button class="btn btn-teal" id="confirmBookingBtn" style="width:100%;padding:0.85rem;" onclick="confirmBooking()">
+          <i data-lucide="shield-check" style="width:18px;height:18px;"></i> Confirm Instant Booking
+        </button>
+      </div>
+
+      <div id="receiptSection" style="display:none;text-align:center;">
+        <div style="background:#f8fafc;color:#0f172a;padding:1.5rem;border-radius:16px;margin-bottom:1.25rem;">
+          <span style="background:#dcfce7;color:#166534;padding:0.25rem 0.75rem;border-radius:999px;font-size:0.75rem;font-weight:700;">CONFIRMED PASS</span>
+          <h3 style="margin:0.75rem 0 0.25rem;" id="receiptRef"></h3>
+          <p id="receiptDetails" style="font-size:0.85rem;color:#475569;"></p>
+          <p id="receiptPaymentId" style="font-size:0.75rem;color:#64748b;font-family:monospace;margin-top:0.25rem;"></p>
+          <img id="receiptQr" alt="Ticket QR" style="margin-top:1rem;width:140px;height:140px;border-radius:8px;border:1px solid #e2e8f0;padding:4px;" />
+        </div>
+        <a href="my-bookings.html" class="btn btn-primary" style="width:100%;">Open My Digital Tickets</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
