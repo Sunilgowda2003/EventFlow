@@ -152,6 +152,7 @@ The following screenshots demonstrate the attendee and organizer interfaces of E
 
 ---
 
+
 ## 🧰 Technology Stack
 
 ### Backend
@@ -543,7 +544,7 @@ See the [LICENSE](LICENSE) file for the complete license text.
 
 ---
 
-\<div align="center">
+<div align="center">
 
 ### ⚡ EventFlow
 
@@ -553,4 +554,4 @@ Made with ❤️ using Java, Spring Boot, MySQL, HTML, CSS and JavaScript.
 
 **Developed by [Sunil J S](https://github.com/Sunilgowda2003)**
 
-\</div>
+</div>
